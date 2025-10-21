@@ -7,13 +7,15 @@ import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 
+import java.io.File;
 import java.util.Map;
+import java.util.stream.Collectors;
 
+import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.Selectors.byText;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$x;
-
-import java.util.stream.Collectors;
 
 public class PracticeFormPage {
     private final SelenideElement firstName = $x("//input[@type='text']");
@@ -24,24 +26,24 @@ public class PracticeFormPage {
     private final SelenideElement genderMale = $("label[for='gender-radio-1']");
     private final SelenideElement genderFemale = $("label[for='gender-radio-2']");
     private final SelenideElement genderOther = $("label[for='gender-radio-3']");
-    private final SelenideElement hobbiesSports = $("#hobbies-checkbox-1");
-    private final SelenideElement hobbiesReading = $("#hobbies-checkbox-2");
-    private final SelenideElement hobbiesMusic = $("#hobbies-checkbox-3");
+    private final SelenideElement subjects = $("#subjectsInput");
+    private final SelenideElement hobbiesSports = $("label[for='hobbies-checkbox-1']");
+    private final SelenideElement hobbiesReading = $("label[for='hobbies-checkbox-2']");
+    private final SelenideElement hobbiesMusic = $("label[for='hobbies-checkbox-3']");
     private final SelenideElement filePicture = $("#uploadPicture");
     private final SelenideElement currentAddress = $("#currentAddress");
-    private final SelenideElement state = $x("//input[@id='react-select-3-input']");
-    private final SelenideElement city = $x("//input[@id='react-select-4-input']");
+    private final SelenideElement states = $("#state");
+    private final SelenideElement cities = $("#city");
     private final SelenideElement buttonSubmit = $("#submit");
-    private final SelenideElement modalContent = $(".modal-content");
+    private final SelenideElement modalContent = $x("//table//tbody//td");
 
 
     /**
      * Открыть форму
-     *
-     * @param url адресс страницы с формой
      */
-    public PracticeFormPage(String url) {
-        Selenide.open(url);
+    public static PracticeFormPage open() {
+        Selenide.open("/automation-practice-form");
+        return new PracticeFormPage();
     }
 
     /**
@@ -63,6 +65,15 @@ public class PracticeFormPage {
     }
 
     /**
+     * Ввести email
+     *
+     * @param userEmail
+     */
+    public void setUserEmail(String userEmail) {
+        email.setValue(userEmail);
+    }
+
+    /**
      * Ввесли номер телефона
      *
      * @param number
@@ -72,19 +83,36 @@ public class PracticeFormPage {
     }
 
     /**
+     * Выбрать дату рождения
+     *
+     * @param day
+     * @param month
+     * @param year
+     */
+    public void submitDateOfBirthInput(String day, String month, String year) {
+        dateOfBirthInput.click();
+        SelenideElement yearSelect = $(".react-datepicker__year-select");
+        yearSelect.selectOption(year);
+        SelenideElement monthSelect = $(".react-datepicker__month-select");
+        monthSelect.selectOption(month);
+        $(".react-datepicker__day--018").click();
+        dateOfBirthInput.shouldHave(value("18 Dec 1996"));
+    }
+
+    /**
      * Выбрать гендер
      *
      * @param gender
      */
     public void selectGender(String gender) {
-        switch (gender.toLowerCase()) {
-            case "male":
+        switch (gender) {
+            case "Male":
                 genderMale.click();
                 break;
-            case "female":
+            case "Female":
                 genderFemale.click();
                 break;
-            case "other":
+            case "Other":
                 genderOther.click();
                 break;
             default:
@@ -92,21 +120,81 @@ public class PracticeFormPage {
         }
     }
 
+    /**
+     * Ввести предмет
+     *
+     * @param subject
+     */
+    public void setSubjects(String subject) {
+        subjects.setValue(subject).pressEnter();
+    }
+
+    public void selectHobbies(String hobby) {
+        switch (hobby) {
+            case "Sports":
+                hobbiesSports.click();
+                break;
+            case "Reading":
+                hobbiesReading.click();
+                break;
+            case "Music":
+                hobbiesMusic.click();
+                break;
+            default:
+                throw new IllegalArgumentException("Неизвестное хобби: " + hobby);
+        }
+    }
+
+    public void uploadPicture(String filePath) {
+        filePicture.uploadFile(new File(filePath));
+    }
+
+    /**
+     * Ввести фактический адресс
+     *
+     * @param address
+     */
+    public void setCurrentAddress(String address) {
+        currentAddress.setValue(address);
+    }
+
+    /**
+     * Выбрать штат
+     *
+     * @param state
+     */
+    public void selectState(String state) {
+        states.scrollTo();
+        states.click();
+        $(byText(state)).click();
+    }
+
+    /**
+     * Выбрать город
+     *
+     * @param city
+     */
+    public void selectCity(String city) {
+        cities.click();
+        $(byText(city)).click();
+    }
+
     public void submitForm() {
+        buttonSubmit.scrollTo();
         buttonSubmit.click();
     }
 
     Map<String, String> getSubmissionResults() {
         modalContent.shouldBe(visible);
-        ElementsCollection rows = modalContent.$$("tr");
+        SelenideElement modalTable = $x("//table//tbody");
+
+        ElementsCollection rows = modalTable.$$("tr");
 
         return rows.stream()
                 .collect(Collectors.toMap(
-                        row -> row.$("td", 0).getText(),
-                        row -> row.$("td", 1).getText()
+                        row -> row.$$("td").get(0).getText().trim(),
+                        row -> row.$$("td").get(1).getText().trim()
                 ));
     }
-
-
 
 }
